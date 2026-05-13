@@ -276,30 +276,103 @@ def build_geom_vars(x: float, y: float,
 
 def substitute(template: str, variables: dict) -> str:
     """
-    Remplace les {var} par les valeurs du dict.
+    Remplace les expressions entre `{...}` dans le template par leur valeur.
+
+    Trois formes acceptées :
+      - {var}              substitution simple
+      - {var op N}         arithmétique avec un littéral numérique
+      - {var op var2}      arithmétique entre deux variables
+
+    Opérateurs : + - * /
+    Espaces optionnels autour de l'opérateur.
 
     - Les valeurs numériques sont formatées en X.X (1 décimale)
-    - Une variable absente reste telle quelle (avec ses accolades)
+      sauf si elles sont entières → pas de décimale
+    - Une expression invalide reste telle quelle (avec ses accolades)
       pour aider au debug
     """
     if not template:
         return ""
 
     def _fmt(value):
-        if isinstance(value, float):
-            # Si entier déguisé, pas de décimale
-            if value == int(value):
+        if isinstance(value, (int, float)):
+            if isinstance(value, float) and value == int(value):
                 return str(int(value))
-            return f"{value:.1f}"
+            if isinstance(value, float):
+                return f"{value:.1f}"
+            return str(value)
         if value is None:
             return ""
         return str(value)
 
-    def _replace(m):
-        key = m.group(1)
-        if key in variables:
-            return _fmt(variables[key])
-        return m.group(0)  # garde {key}
+    def _to_number(token, variables):
+        """Tente de convertir un token en flottant : variable ou littéral.
+        Retourne None si non convertible."""
+        token = token.strip()
+        if not token:
+            return None
+        # 1) Variable connue ?
+        if token in variables:
+            v = variables[token]
+            if isinstance(v, (int, float)):
+                return float(v)
+            # Sinon, on essaie le parse comme nombre
+            try:
+                return float(v)
+            except (TypeError, ValueError):
+                return None
+        # 2) Littéral numérique ?
+        try:
+            return float(token)
+        except ValueError:
+            return None
 
-    # Regex : {nom_de_variable} où nom = [A-Za-z_][A-Za-z0-9_]*
-    return re.sub(r"\{([A-Za-z_][A-Za-z0-9_]*)\}", _replace, template)
+    def _eval_expr(expr, variables):
+        """Évalue une expression simple. Retourne (value, ok)."""
+        expr = expr.strip()
+        # Cas 1 : variable simple
+        if expr in variables:
+            return variables[expr], True
+
+        # Cas 2 : expression binaire — on cherche le premier opérateur
+        # PAS au début (pour ne pas confondre avec un nombre négatif)
+        for i, ch in enumerate(expr):
+            if i == 0:
+                continue
+            if ch in "+-*/":
+                # Vérifier qu'il n'est pas précédé d'un autre opérateur ou 'e'
+                # (notation scientifique : 1e-5)
+                prev = expr[i - 1]
+                if prev in "eE" and ch in "+-":
+                    continue
+                left = expr[:i]
+                right = expr[i + 1:]
+                lv = _to_number(left, variables)
+                rv = _to_number(right, variables)
+                if lv is None or rv is None:
+                    continue  # essayer un autre op plus loin
+                try:
+                    if ch == "+":
+                        return lv + rv, True
+                    if ch == "-":
+                        return lv - rv, True
+                    if ch == "*":
+                        return lv * rv, True
+                    if ch == "/":
+                        if rv == 0:
+                            return None, False
+                        return lv / rv, True
+                except (TypeError, ValueError, ZeroDivisionError):
+                    return None, False
+        return None, False
+
+    def _replace(m):
+        expr = m.group(1)
+        value, ok = _eval_expr(expr, variables)
+        if ok:
+            return _fmt(value)
+        return m.group(0)  # garde {expr} si non évaluable
+
+    # Regex : on capture tout ce qui est entre {...} sauf {}.
+    # On accepte les espaces, lettres, chiffres, _, + - * / et .
+    return re.sub(r"\{([^{}]+)\}", _replace, template)
