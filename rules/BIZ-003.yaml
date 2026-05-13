@@ -1,0 +1,24 @@
+id: BIZ-003
+title: Container tier production doit avoir au moins 2 instances
+severity: medium
+category: business
+enabled: true
+description: >
+  Tout Container dont le tier inclut 'P' doit avoir occurrence >= 2 et
+  un resilienceType différent de 'None'.
+rationale: >
+  Une instance unique en production constitue un SPOF, indépendamment
+  du multi-AZ.
+remediation: >
+  Ajuster occurrence et resilienceType du Container.
+tags: [business, resilience]
+check:
+  type: composite_constraint
+  applies_to:
+    containers:
+      tier_in: [P, PA, PAD]
+  require:
+    min_occurrence: 2
+    resilience_in: [Active-Active, Active-Passive, Clustered]
+  message: >
+    Le Container {node} (tier production) n'a pas la redondance attendue.

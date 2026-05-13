@@ -1,0 +1,17 @@
+id: HA-001
+title: Container tier production sans déploiement multi-AZ
+severity: medium
+category: resilience
+enabled: true
+description: >
+  Tout Container dont le tier inclut 'P' (production) doit être déployé
+  en Multi-AZ ou Multi-Region.
+rationale: >
+  La résilience zonale est requise pour les composants de production
+  afin de garantir la continuité de service en cas de défaillance d'une AZ.
+remediation: >
+  Modifier le champ `deployment` du container à `Multi-AZ` ou
+  `Multi-Region`, et augmenter `occurrence` à 2 ou plus.
+tags: [resilience, sla]
+check:
+  type: container_tier_production_min_az

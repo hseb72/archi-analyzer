@@ -1,0 +1,11 @@
+# Cœur de l'application
+streamlit>=1.30.0
+lxml>=4.9.0
+PyYAML>=6.0
+rapidfuzz>=3.5.0
+openpyxl>=3.1.0
+
+# Optionnel — uniquement pour l'extraction par modèle vision
+# (redimensionnement automatique des images avant envoi au modèle).
+# Si Pillow est absent, l'extraction fonctionne mais sans redimensionnement.
+Pillow>=10.0.0

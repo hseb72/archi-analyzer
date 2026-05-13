@@ -1,0 +1,17 @@
+id: CONF-001
+title: Application critique sans DRP
+severity: high
+category: compliance
+enabled: true
+description: >
+  Toute Application dont le niveau de continuité est 'Important' ou
+  'Critical' doit déclarer un DRP (Disaster Recovery Plan).
+rationale: >
+  Cette règle reproduit la contrainte du langage. Elle assure qu'aucun
+  modèle n'est commit sans cohérence entre la criticité métier déclarée
+  et la couverture DRP.
+remediation: >
+  Positionner application.drp à 'Yes' et renseigner RTO/RPO cohérents.
+tags: [compliance, governance]
+check:
+  type: application_critical_requires_drp

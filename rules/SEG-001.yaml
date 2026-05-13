@@ -1,0 +1,19 @@
+id: SEG-001
+title: Franchissement de NetworkZone sans gateway
+severity: high
+category: segmentation
+enabled: true
+description: >
+  Tout flux changeant de NetworkZone doit passer par un Service (proxy,
+  API gateway, file gateway). Les firewalls sont implicites au langage
+  et ne nécessitent pas d'être modélisés en `through`.
+rationale: >
+  Le principe de défense en profondeur impose un point de contrôle
+  applicatif (gateway, proxy) à chaque franchissement de zone réseau.
+remediation: >
+  Insérer un Service (Group ou Managed) dans le champ `through` du flux,
+  ou marquer la cible comme service managé si applicable.
+tags: [segmentation, defense-in-depth]
+check:
+  type: flow_crosses_networkzone_without_gateway
+  ignore_managed_targets: true

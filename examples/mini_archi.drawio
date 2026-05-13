@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Mini-archi-test" id="t1">
+    <mxGraphModel dx="800" dy="600" grid="1" gridSize="10">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Hosting -->
+        <mxCell id="h_fscloud" value="FSCloud" style="container=1;fillColor=#e8f3fa;strokeColor=#003366;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="700" height="400" as="geometry"/>
+        </mxCell>
+
+        <!-- NetworkZone dedans -->
+        <mxCell id="nz_k8s" value="Kubernetes Namespace" style="container=1;fillColor=#f4f9f4;strokeColor=#006400;" vertex="1" parent="h_fscloud">
+          <mxGeometry x="20" y="40" width="640" height="320" as="geometry"/>
+        </mxCell>
+
+        <!-- POD avec un framework -->
+        <mxCell id="pod_front" value="POD Front" style="container=1;fillColor=#cfe2f3;" vertex="1" parent="nz_k8s">
+          <mxGeometry x="20" y="40" width="200" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="fw_nginx" value="nginx" style="rounded=0;" vertex="1" parent="pod_front">
+          <mxGeometry x="20" y="40" width="160" height="40" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="pod_backend" value="POD Service Backend" style="container=1;fillColor=#d4edda;" vertex="1" parent="nz_k8s">
+          <mxGeometry x="260" y="40" width="200" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="fw_openjdk" value="OpenJDK" style="rounded=0;" vertex="1" parent="pod_backend">
+          <mxGeometry x="20" y="40" width="160" height="40" as="geometry"/>
+        </mxCell>
+
+        <!-- Service à l'extérieur (Apigee Internet) -->
+        <mxCell id="svc_apigee" value="Apigee Internet" style="rounded=1;fillColor=#fff2cc;" vertex="1" parent="1">
+          <mxGeometry x="60" y="480" width="160" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- Database PostgreSQL (service managé) -->
+        <mxCell id="svc_pg" value="PostgreSQL managed" style="cylinder3;" vertex="1" parent="1">
+          <mxGeometry x="500" y="480" width="160" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- External partner -->
+        <mxCell id="ext_partner" value="Partenaire Externe" style="ellipse;" vertex="1" parent="1">
+          <mxGeometry x="280" y="480" width="160" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- Flows -->
+        <mxCell id="e1" value="HTTPS 443" style="endArrow=classic;" edge="1" parent="1" source="ext_partner" target="svc_apigee"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" value="HTTPS" style="endArrow=classic;" edge="1" parent="1" source="svc_apigee" target="fw_nginx"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" value="HTTPS" style="endArrow=classic;" edge="1" parent="1" source="fw_nginx" target="fw_openjdk"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" value="postgres 5432" style="endArrow=classic;" edge="1" parent="1" source="fw_openjdk" target="svc_pg"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

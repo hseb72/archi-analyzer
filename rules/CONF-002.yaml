@@ -1,0 +1,22 @@
+id: CONF-002
+title: Flux portant une donnée classifiée non sécurisé
+severity: high
+category: compliance
+enabled: true
+description: >
+  Tout flux touchant un Component dont la classification effective est
+  'Confidential' ou 'Secret' doit avoir isSecured = 'Yes'.
+  La classification effective est : component.dataClassification si défini,
+  sinon application.confidentiality.
+rationale: >
+  Les données classifiées exigent un transport chiffré, qu'elles soient
+  manipulées par un composant héritant de l'Application ou par un composant
+  spécifiquement marqué.
+remediation: >
+  Activer le chiffrement du flux (protocole sécurisé ou TLS applicatif).
+tags: [compliance, encryption, classification]
+check:
+  type: data_classification_flow_must_be_secured
+  classifications:
+    - Confidential
+    - Secret

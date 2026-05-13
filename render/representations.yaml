@@ -1,0 +1,281 @@
+# =============================================================================
+# Représentations SVG des objets ADL
+# =============================================================================
+# Pour chaque type ADL :
+#   svg     : fragment SVG (généralement un <g>...</g>) avec variables {nom}
+#   derived : variables conditionnelles (calculées en amont depuis l'objet)
+#
+# Variables fournies par l'outil :
+#   - Tous les attributs de l'objet ADL : {name}, {tier}, {type}, etc.
+#   - Variables géométriques :
+#       {_width}, {_height}
+#       {_left}, {_top}, {_right}, {_bottom}
+#       {_center_x}, {_center_y}, {_w_half}, {_h_half}
+#   - Variables dérivées : déclarées dans `derived`
+# =============================================================================
+
+container:
+  svg: |
+    <g class="adl-container">
+      <rect x="{_left}" y="{_top}" width="{_width}" height="{_height}"
+            rx="8" ry="8"
+            fill="{_tier_color}" stroke="{_tier_stroke}" stroke-width="1.2"/>
+      <text x="{_left}" y="{_top}" dx="10" dy="18"
+            font-size="12" font-weight="bold" fill="#1A1A1A">{name}</text>
+      <text x="{_left}" y="{_top}" dx="10" dy="32"
+            font-size="9" font-style="italic" fill="#555555">tier {tier} · {deployment}</text>
+      <text x="{_right}" y="{_top}" dx="-10" dy="18" text-anchor="end"
+            font-size="10" fill="#777777">×{occurrence}</text>
+    </g>
+  derived:
+    _tier_color:
+      when_tier_P: "#CFE2F3"
+      when_tier_A: "#D4EDDA"
+      when_tier_D: "#FFF3CD"
+      when_tier_PA: "#BDE0D3"
+      when_tier_PAD: "#CCE5D4"
+      when_tier_AD: "#E0ECCC"
+      default: "#FFFFFF"
+    _tier_stroke:
+      when_tier_P: "#2C5AA0"
+      when_tier_A: "#1F7A3A"
+      when_tier_D: "#998500"
+      when_tier_PA: "#1F5A7F"
+      when_tier_PAD: "#3F7A5A"
+      when_tier_AD: "#5A7A1F"
+      default: "#666666"
+
+frameworkMiddleware:
+  svg: |
+    <g class="adl-framework">
+      <rect x="{_left}" y="{_top}" width="{_width}" height="{_height}"
+            rx="3" ry="3"
+            fill="#FAFAFA" stroke="#000000" stroke-width="0.8"/>
+      <text x="{_center_x}" y="{_center_y}" dy="4" text-anchor="middle"
+            font-size="10" fill="#222222">{name}</text>
+    </g>
+
+component:
+  svg: |
+    <g class="adl-component">
+      <rect x="{_left}" y="{_top}" width="{_width}" height="{_height}"
+            fill="#FFFFFF" stroke="#888888" stroke-width="0.5"/>
+      <text x="{_center_x}" y="{_center_y}" dy="3" text-anchor="middle"
+            font-size="9" fill="#333333">⚙ {name}</text>
+    </g>
+
+service:
+  svg: |
+    <g class="adl-service">
+      <rect x="{_left}" y="{_top}" width="{_width}" height="{_height}"
+            rx="16" ry="16"
+            fill="{_svc_fill}" stroke="{_svc_stroke}" stroke-width="1.0"/>
+      <text x="{_center_x}" y="{_top}" dy="20" text-anchor="middle"
+            font-size="10" font-weight="bold" fill="{_svc_title}">{name}</text>
+      <text x="{_center_x}" y="{_top}" dy="36" text-anchor="middle"
+            font-size="9" font-style="italic" fill="{_svc_subtitle}">{type}</text>
+    </g>
+  derived:
+    _svc_fill:
+      when_type_Managed: "#E8F5E9"
+      when_type_Group: "#F3E5F5"
+      default: "#F5F5F5"
+    _svc_stroke:
+      when_type_Managed: "#388E3C"
+      when_type_Group: "#7B1FA2"
+      default: "#888888"
+    _svc_title:
+      when_type_Managed: "#1B5E20"
+      when_type_Group: "#4A148C"
+      default: "#333333"
+    _svc_subtitle:
+      when_type_Managed: "#2E7D32"
+      when_type_Group: "#6A1B9A"
+      default: "#555555"
+
+externalApplication:
+  svg: |
+    <g class="adl-external">
+      <rect x="{_left}" y="{_top}" width="{_width}" height="{_height}"
+            rx="25" ry="25"
+            fill="#F5F5F5" stroke="#9E9E9E" stroke-width="1.0"/>
+      <text x="{_center_x}" y="{_top}" dy="22" text-anchor="middle"
+            font-size="10" font-weight="bold" fill="#424242">🌐 {name}</text>
+      <text x="{_center_x}" y="{_top}" dy="38" text-anchor="middle"
+            font-size="8" fill="#757575">{code}</text>
+    </g>
+
+networkZone:
+  svg: |
+    <g class="adl-networkzone">
+      <rect x="{_left}" y="{_top}" width="{_width}" height="{_height}"
+            rx="12" ry="12"
+            fill="#FFFFFF" stroke="{_nz_color}" stroke-width="1.0"
+            stroke-dasharray="4 3"/>
+      <text x="{_left}" y="{_top}" dx="10" dy="18"
+            font-size="11" font-weight="bold" fill="{_nz_color}">🌐 {name}</text>
+    </g>
+  derived:
+    _nz_color:
+      when_name_Kubernetes Namespace: "#000000"
+      when_name_L1-P: "#1F5AA0"
+      when_name_L1-R: "#1F5AA0"
+      when_name_L1-V: "#1F5AA0"
+      when_name_L1-RW: "#1F5AA0"
+      when_name_L1-PAD: "#1F5AA0"
+      when_name_L2-HE: "#1F7A3A"
+      when_name_L2-LE: "#1F7A3A"
+      when_name_ISZ-IN: "#CC6600"
+      when_name_ISZ-OUT: "#CC6600"
+      when_name_NSZ: "#CC6600"
+      when_name_ISZ-BIDIR: "#CC6600"
+      when_name_MicroSeg: "#444444"
+      default: "#666666"
+
+vpc:
+  svg: |
+    <g class="adl-vpc">
+      <rect x="{_left}" y="{_top}" width="{_width}" height="{_height}"
+            rx="10" ry="10"
+            fill="{_vpc_fill}" stroke="#FF9800" stroke-width="1.0"/>
+      <text x="{_left}" y="{_top}" dx="10" dy="16"
+            font-size="11" font-weight="bold" fill="#E65100">VPC {name} ({type})</text>
+    </g>
+  derived:
+    _vpc_fill:
+      when_type_Network: "#F5F5F5"
+      default: "#FFFFFF"
+
+hosting:
+  svg: |
+    <g class="adl-hosting">
+      <rect x="{_left}" y="{_top}" width="{_width}" height="{_height}"
+            rx="12" ry="12"
+            fill="#FFFFFF" stroke="#D32F2F" stroke-width="1.2"/>
+      <text x="{_left}" y="{_top}" dx="10" dy="16"
+            font-size="12" font-weight="bold" fill="#B71C1C">🏛 {name}</text>
+      <text x="{_right}" y="{_top}" dx="-10" dy="16" text-anchor="end"
+            font-size="9" font-style="italic" fill="#757575">cloud_type: {cloud_type}</text>
+    </g>
+
+serviceZone:
+  svg: |
+    <g class="adl-servicezone">
+      <rect x="{_left}" y="{_top}" width="{_width}" height="{_height}"
+            rx="10" ry="10"
+            fill="#FFFFFF" stroke="#7B1FA2" stroke-width="1.0"
+            stroke-dasharray="5 3"/>
+      <text x="{_left}" y="{_top}" dx="10" dy="20"
+            font-size="11" font-weight="bold" fill="#6A1B9A">🛠 {name}</text>
+    </g>
+
+localisation:
+  svg: |
+    <g class="adl-localisation">
+      <rect x="{_left}" y="{_top}" width="{_width}" height="{_height}"
+            rx="14" ry="14"
+            fill="#FAFAFA" stroke="#000000" stroke-width="1.5"
+            stroke-dasharray="6 4"/>
+      <text x="{_left}" y="{_top}" dx="14" dy="22"
+            font-size="13" font-weight="bold" fill="#000000">📍 {name}</text>
+    </g>
+
+# =============================================================================
+# Layout — taille et imbrication par type ADL.
+# Ces paramètres sont géré par l'outil, pas par l'utilisateur.
+# =============================================================================
+_layout:
+  container:
+    width: 200
+    height: 130
+    min_width: 160
+    min_height: 90
+    resize: fit_children
+    contains: frameworkMiddleware
+    children_layout: vertical
+    padding: {top: 40, right: 10, bottom: 10, left: 10}
+    spacing: 4
+
+  frameworkMiddleware:
+    width: 160
+    height: 24
+    min_width: 100
+    min_height: 22
+    resize: fixed
+
+  component:
+    width: 110
+    height: 20
+    min_width: 80
+    min_height: 18
+    resize: fixed
+
+  service:
+    width: 160
+    height: 50
+    min_width: 120
+    min_height: 40
+    resize: fixed
+
+  externalApplication:
+    width: 150
+    height: 50
+    min_width: 120
+    min_height: 40
+    resize: fixed
+
+  networkZone:
+    width: 400
+    height: 250
+    min_width: 280
+    min_height: 180
+    resize: fit_children
+    contains: container
+    children_layout: horizontal
+    padding: {top: 32, right: 16, bottom: 16, left: 16}
+    spacing: 16
+
+  vpc:
+    width: 480
+    height: 320
+    min_width: 320
+    min_height: 220
+    resize: fit_children
+    contains: networkZone
+    children_layout: vertical
+    padding: {top: 28, right: 12, bottom: 12, left: 12}
+    spacing: 12
+
+  hosting:
+    width: 560
+    height: 400
+    min_width: 360
+    min_height: 240
+    resize: fit_children
+    contains: [vpc, serviceZone]
+    children_layout: vertical
+    padding: {top: 30, right: 14, bottom: 14, left: 14}
+    spacing: 14
+
+  serviceZone:
+    width: 380
+    height: 200
+    min_width: 240
+    min_height: 140
+    resize: fit_children
+    contains: service
+    children_layout: grid
+    columns: 2
+    padding: {top: 32, right: 12, bottom: 12, left: 12}
+    spacing: 8
+
+  localisation:
+    width: 640
+    height: 480
+    min_width: 400
+    min_height: 280
+    resize: fit_children
+    contains: hosting
+    children_layout: vertical
+    padding: {top: 34, right: 16, bottom: 16, left: 16}
+    spacing: 18

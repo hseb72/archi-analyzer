@@ -1,0 +1,30 @@
+id: BIZ-002
+title: Flux Internet entrant doit transiter par Apigee Internet ou Anti-DDoS
+severity: high
+category: business
+enabled: true
+description: >
+  Tout flux provenant d'une ExternalApplication doit transiter par un
+  Service Group de type 'Apigee' ou 'Anti-DDoS' / 'WAF' avant d'atteindre
+  un composant interne. Sauf si la cible EST déjà un de ces Services
+  (premier saut).
+rationale: >
+  Le périmètre Internet doit être défendu par des contrôles centralisés
+  (anti-DDoS, gateway API) avant que les requêtes n'atteignent les pods
+  applicatifs.
+remediation: >
+  Insérer un Service de protection (Apigee Internet, Anti-DDoS Akamai)
+  dans le `through` du flux ; ou pointer le flux directement sur ce
+  Service en premier saut.
+tags: [business, perimeter, internet]
+check:
+  type: composite_constraint
+  applies_to:
+    flows:
+      source_kind_in: [external]
+      target_kind_in: [container, framework, component]
+  require:
+    through_name_contains_any: [Apigee, Anti-DDoS, WAF]
+  message: >
+    Le flux entrant {flow} depuis Internet n'est pas filtré par une
+    gateway ou un anti-DDoS.

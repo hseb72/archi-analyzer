@@ -1,0 +1,17 @@
+id: ENC-001
+title: Flux non sécurisé
+severity: high
+category: encryption
+enabled: true
+description: >
+  Tout flux doit avoir isSecured = 'Yes', soit explicitement, soit par
+  utilisation d'un protocole intrinsèquement sécurisé (https, smtps, sftp, ftps).
+rationale: >
+  Un flux non sécurisé entre composants expose les données à l'écoute et
+  à l'altération sur le chemin réseau intermédiaire.
+remediation: >
+  Activer TLS/SSL, ou utiliser un protocole sécurisé (https, smtps, sftp, ftps),
+  ou activer le chiffrement au niveau applicatif (Oracle NNE, Kafka SASL_SSL, etc.).
+tags: [encryption, defense-in-depth]
+check:
+  type: flow_unsecured

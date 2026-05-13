@@ -1,0 +1,15 @@
+id: ENC-002
+title: Protocole déconseillé
+severity: high
+category: encryption
+enabled: true
+description: >
+  Détection de protocoles connus pour être non sécurisés.
+remediation: >
+  Remplacer par leurs équivalents sécurisés (HTTPS, SFTP/FTPS, LDAPS, SMTPS).
+tags: [encryption, deprecated]
+check:
+  type: protocol_blacklist
+  protocols:
+    - http
+    - smtp

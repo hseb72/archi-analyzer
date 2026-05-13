@@ -1,0 +1,197 @@
+Rules [
+
+'!' means mandatory
+'?' mean optional
+
+The Constraints block lists the validation conditions
+'in' means to be chosen inside a given list or a list of higher objects
+'if' means ththe value is acceptable only if one or more conditions regarding another value of the object are satisfied
+
+The Design block lists the way to draw it when tranforming text into schema 
+
+]
+
+Langage [
+
+Application
+    id!
+    code!
+    name!
+    shortname!
+    confidentiality!
+    integrity!
+    availability!
+    traceability!
+    continuitylevel!
+    drp!
+    rto!
+    rpo!
+    exposition?
+    Entity!
+    metier!
+    technicalArchitect!
+    securityArchitect?
+    description?
+
+schema
+    id!
+    filename!
+    currentVersion!
+    currentStatus!
+
+versionHistory
+    version
+        number!
+        owner!
+        date!
+        Description!
+
+Localisation
+    id!
+    name!
+    description?
+
+Hosting
+    id!
+    name!
+    cloud_type!
+    localisation!
+    description?
+
+VPC
+    id!
+    type!
+    name!
+    description?
+
+NetworkZone
+    id!
+    hosting!
+    vpc!
+    name!
+    description?
+
+Container
+    id!
+    name!
+    zone!
+    type!
+    tier!
+    occurrence!
+    deployment!
+    resilienceType!
+    icon?
+
+FrameworkMiddleware
+    id!
+    name!
+    container!
+    isInCatalog!
+    icon?
+
+Component
+    id!
+    name!
+    frameworkMiddleware!
+    description?
+
+ServiceZone
+    id!
+    name!
+    hosting!
+    description?
+
+Service
+    id!
+    name!
+    zone!
+    code?
+    description?
+
+ExternalApplication
+    id!
+    name!
+    code!
+    shortcode?
+    description?
+
+Flow
+    id!
+    protocol!
+    ports!
+    isSecured!
+    from!
+    to!
+    through!
+    description?
+
+Constraints
+    Localisation
+        - name in {'Internet', 'Intranet', 'Datacenters'}
+    Hosting
+        - name in {'Dry', 'sMZR', 'dMZR', 'FSCloud', 'FSCloud 3P', 'OCI', 'Amazon', 'Azure', 'Google', 'OVH', 'any', '...'}
+        - name = 'Dry' if Localisation in {'Datacenters'}
+        - name = 'sMZR' if Localisation in {'Datacenters'}
+        - name = 'dMZR' if Localisation in {'Datacenters'}
+        - name = 'FSCloud' if Localisation in {'Datacenters'}
+        - cloud_type in {'N/A', 1, 2, 3, 4, 5}
+        - localisation! in Localisation
+    VPC
+        - type in {'N/A', 'Prezi', 'Restricted', 'Network', 'Unknown'}
+    NetworkZone
+        - hosting in Hosting
+        - vpc in VPC
+        - name in { 'Kubernetes Namespace', 'L1-P', 'L1-R', 'L1-V', 'L1-RW', 'L1-PAD', 'L2-HE', 'L2-LE', 'ISZ-IN', 'ISZ-OUT', 'NSZ', 'ISZ-BIDIR', 'MicroSeg'}
+        - name = 'Kubernetes Namespace' if vpc in {'Prezi', 'Restricted'}
+    ServiceZone
+        - hosting in Hosting
+        - name in {'Group Services', 'Managed Services', 'Any'}
+    Service
+        - zone in ServiceZone
+        - type in {'Group', 'Managed'}
+    Container
+        - zone in NetworkZone
+        - type in {'POD', 'VSI', 'VM', 'Baremetal', 'Mainframe'}
+        - type = 'POD' if zone in {'Kubernetes Namespace'}
+        - type = 'VSI' if zone in {'microSeg'}
+    frameworkMiddleware
+        - container in Container
+    Component
+        - frameworkMiddleware in FrameworkMiddleware
+        - tier in {'P', 'PA', 'PAD', 'AD, 'D'}
+    Flow 
+        - isSecured in ('Yes', 'No')
+        - from in Container or ExternalApplication or Service
+        - to in Constraints or ExternalApplication or Service
+        - through in Service
+
+Design
+    Localisation : black bold dashed border
+    Hosting : red thin solid border
+    VPC : orange thin solid border
+        + lightgrey background if in {'Network'}
+    NetworkZone: thin dotted rounded border
+        + black if in {'Kubernetes Namespace'}
+        + blue if in {'L1-P', 'L1-R', 'L1-V', 'L1-RW', 'L1-PAD'}
+        + green if in {'L2-HE', 'L2-LE'}
+        + orange if in {'ISZ-IN', 'ISZ-OUT', 'NSZ', 'ISZ-BIDIR'}
+    Container : thin solid rounded border
+        + blue background if in {'P'}
+        + green background if in {'A'}
+        + yellow background if in {'D'}
+        + blue-green gradient if in {'PA'}
+        + blue-green-yellow gradient if in {'PAD'}
+        + green-yellow gradient if in {'AD'}
+        + left-top corner computer icon if type in {'VSI', 'VM'}
+        + left-top corner kubernetes-pod icon if type in {'POD'}
+    FrameworkMiddleware : black thin rounded solid
+    Component : 
+        + icon 'component'
+    Flow : thin solid arrow
+        + icon 'lock' if isSecured = 'Yes'
+        + violet if https
+        + orange if mq
+        + green if cft 
+        + grey if smtp or smtps
+        + darkred if sftp or ftps
+]

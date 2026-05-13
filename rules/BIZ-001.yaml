@@ -1,0 +1,26 @@
+id: BIZ-001
+title: Accès mainframe doit transiter par Apigee
+severity: high
+category: business
+enabled: true
+description: >
+  Tout flux entrant vers un FrameworkMiddleware ou Container hébergé
+  sur un Hosting de type mainframe (Dry) doit transiter par un Service
+  Group dont le nom contient 'Apigee'.
+rationale: >
+  Apigee centralise la conversion de format, l'authentification et
+  l'audit pour les accès au legacy.
+remediation: >
+  Insérer un Service Apigee dans le champ `through` du flux.
+tags: [business, mainframe]
+check:
+  type: composite_constraint
+  applies_to:
+    flows:
+      target_kind_in: [container, framework, component]
+      target_hosting_in: [Dry]
+      source_hosting_in: [FSCloud, dMZR, sMZR, OCI]
+  require:
+    through_name_contains_any: [Apigee]
+  message: >
+    Le flux {flow} accède au mainframe sans transiter par Apigee.

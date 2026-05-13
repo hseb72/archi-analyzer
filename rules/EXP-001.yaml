@@ -1,0 +1,30 @@
+id: EXP-001
+title: Composant sensible exposé sans gateway
+severity: critical
+category: exposure
+enabled: true
+description: 'Les composants sensibles (bases de données, annuaires, Vault, SIEM,
+  sauvegardes) ne doivent pas être joignables directement depuis une ExternalApplication
+  (Internet, partenaire) sans passer par un Service (gateway, proxy).
+
+  '
+remediation: 'Insérer une gateway API (Service de type Group) dans le champ `through`
+  du flux, ou supprimer le flux direct.
+
+  '
+tags:
+- exposure
+- critical
+check:
+  type: sensitive_component_exposed
+  sensitive_keywords:
+  - postgres
+  - mysql
+  - oracle
+  - exacc
+  - db2
+  - mongo
+  - vault
+  - ldap
+  - backup
+  - siem

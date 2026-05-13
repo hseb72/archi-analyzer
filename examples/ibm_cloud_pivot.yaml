@@ -1,0 +1,721 @@
+# =============================================================================
+# Modèle pivot — Architecture IBM Cloud / OpenShift / Mainframe
+# Conforme à ArchitectureDescriptionLanguage v1
+# =============================================================================
+#
+# Convention :
+# - Tous les objets ont un `id` unique dans le schéma.
+# - Les containments sont exprimés via les attributs (ex: NetworkZone.vpc),
+#   pas par imbrication YAML, pour garder un modèle "plat" facile à requêter.
+# - L'ordre des sections suit la hiérarchie de Composition.
+# =============================================================================
+
+schema:
+  id: SCH-IBMCLOUD-001
+  filename: 20260507_123151.jpg
+  currentVersion: 1.0
+  currentStatus: Draft
+  description: >
+    Architecture conteneurisée IBM Cloud (ROKS) avec dMZR, intégration
+    intranet, mainframe et partenaires externes via Internet.
+
+versionHistory:
+  - version:
+      number: 1.0
+      owner: Claude
+      date: 2026-05-11
+      description: Première extraction manuelle depuis capture d'écran
+
+# -----------------------------------------------------------------------------
+# Application (une seule par schéma)
+# -----------------------------------------------------------------------------
+application:
+  id: APP-XXXXX
+  code: XXXXX
+  name: Application métier de référence
+  shortname: AppRef
+  confidentiality: Confidential
+  integrity: High
+  availability: High
+  traceability: High
+  continuitylevel: Important
+  drp: Yes
+  rto: 4h
+  rpo: 1h
+  exposition: Internet
+  entity: Entité Groupe
+  metier: Métier de référence
+  technicalArchitect: T. Architect
+  securityArchitect: S. Architect   # requis car confidentiality = Confidential
+  description: >
+    Application exposée Internet via Apigee, traitement transactionnel
+    avec persistance Oracle ExaCC et intégration mainframe legacy.
+
+# -----------------------------------------------------------------------------
+# Localisations
+# -----------------------------------------------------------------------------
+localisations:
+  - id: LOC-INTERNET
+    name: Internet
+  - id: LOC-INTRANET
+    name: Intranet
+  - id: LOC-DC
+    name: Datacenters
+
+# -----------------------------------------------------------------------------
+# Hostings
+# -----------------------------------------------------------------------------
+hostings:
+  - id: HOST-DMZR
+    name: dMZR
+    cloud_type: 3
+    localisation: LOC-DC
+    description: DMZ Restricted
+
+  - id: HOST-FSCLOUD
+    name: FSCloud
+    cloud_type: 3
+    localisation: LOC-DC
+    description: Cluster ROKS hébergeant les pods applicatifs
+
+  - id: HOST-OCI
+    name: OCI
+    cloud_type: 2
+    localisation: LOC-INTRANET
+    description: Service managé Oracle Exadata Cloud@Customer
+
+  - id: HOST-DRY
+    name: Dry
+    cloud_type: "N/A"
+    localisation: LOC-DC
+    description: Mainframe et infrastructure on-premise (IT Cloud, SEHD)
+
+# -----------------------------------------------------------------------------
+# VPCs
+# -----------------------------------------------------------------------------
+vpcs:
+  - id: VPC-RESTRICTED
+    type: Restricted
+    name: VPC Restricted (ROKS Applicatif)
+
+  - id: VPC-ADC
+    type: Network
+    name: VPC ADC (F5 / VIPs)
+
+  - id: VPC-DMZR
+    type: Prezi
+    name: VPC dMZR
+
+  - id: VPC-MAINFRAME
+    type: "N/A"
+    name: Mainframe SEHD
+
+  - id: VPC-ITCLOUD
+    type: "N/A"
+    name: IT Cloud Z1
+
+# -----------------------------------------------------------------------------
+# NetworkZones
+# -----------------------------------------------------------------------------
+networkZones:
+  - id: NZ-K8S-APP
+    hosting: HOST-FSCLOUD
+    vpc: VPC-RESTRICTED
+    name: Kubernetes Namespace   # forcé par vpc.type = 'Restricted'
+    description: Namespace applicatif principal
+
+  - id: NZ-DMZR-MS
+    hosting: HOST-DMZR
+    vpc: VPC-DMZR
+    name: Kubernetes Namespace
+    description: Zone des services managés dMZR
+
+  - id: NZ-ADC
+    hosting: HOST-FSCLOUD
+    vpc: VPC-ADC
+    name: L1-P
+    description: VIPs et load balancers F5
+
+  - id: NZ-MAINFRAME
+    hosting: HOST-DRY
+    vpc: VPC-MAINFRAME
+    name: ISZ-IN
+    description: Mainframe SEHD avec connecteurs
+
+  - id: NZ-ITCLOUD
+    hosting: HOST-DRY
+    vpc: VPC-ITCLOUD
+    name: ISZ-BIDIR
+    description: Plateforme MQ et NAS on-premise
+
+# -----------------------------------------------------------------------------
+# Containers (unités de déploiement)
+# -----------------------------------------------------------------------------
+containers:
+  # --- PODs ROKS ---------------------------------------------------------
+  - id: CON-POD-BATCH
+    name: POD Batch
+    zone: NZ-K8S-APP
+    type: POD
+    tier: A
+    occurrence: 1
+    deployment: Single
+    resilienceType: None
+    description: MIN:0 MAX:1 1AZ
+
+  - id: CON-POD-CFT
+    name: POD CFT
+    zone: NZ-K8S-APP
+    type: POD
+    tier: A
+    occurrence: 2
+    deployment: Multi-AZ
+    resilienceType: Active-Active
+    description: MIN:1 MAX:n 2AZ
+
+  - id: CON-POD-FRONT
+    name: POD Front
+    zone: NZ-K8S-APP
+    type: POD
+    tier: P
+    occurrence: 2
+    deployment: Multi-AZ
+    resilienceType: Active-Active
+    description: MIN:2 MAX:n 2AZ
+
+  - id: CON-POD-BACKEND
+    name: POD Service Backend
+    zone: NZ-K8S-APP
+    type: POD
+    tier: A
+    occurrence: 2
+    deployment: Multi-AZ
+    resilienceType: Active-Active
+    description: MIN:2 MAX:n 2AZ
+
+  - id: CON-POD-EVENT
+    name: POD Event
+    zone: NZ-K8S-APP
+    type: POD
+    tier: A
+    occurrence: 2
+    deployment: Multi-AZ
+    resilienceType: Active-Active
+    description: MIN:2 MAX:n 2AZ
+
+  # --- Mainframe ---------------------------------------------------------
+  - id: CON-MAINFRAME-SEHD
+    name: Mainframe SEHD
+    zone: NZ-MAINFRAME
+    type: Mainframe
+    tier: P
+    occurrence: 1
+    deployment: Single
+    resilienceType: Clustered
+
+  # --- IT Cloud Z1 (RHEL MQ) --------------------------------------------
+  - id: CON-RHEL-MQ
+    name: RHEL — Plate-forme MQ
+    zone: NZ-ITCLOUD
+    type: VM
+    tier: P
+    occurrence: 2
+    deployment: Multi-AZ
+    resilienceType: Active-Active
+    description: IBM MQ multi-instances avec NAS partagé
+
+# -----------------------------------------------------------------------------
+# FrameworkMiddleware (ce qui tourne dans les containers)
+# -----------------------------------------------------------------------------
+frameworkMiddlewares:
+  # --- POD Batch ---------------------------------------------------------
+  - id: FW-BATCH-VAULT
+    name: InitContainer Vault
+    container: CON-POD-BATCH
+    isInCatalog: Yes
+  - id: FW-BATCH-OPENJDK
+    name: OpenJDK
+    container: CON-POD-BATCH
+    isInCatalog: Yes
+
+  # --- POD CFT -----------------------------------------------------------
+  - id: FW-CFT-VAULT-AGENT
+    name: Vault-Agent
+    container: CON-POD-CFT
+    isInCatalog: Yes
+  - id: FW-CFT-MONITOR
+    name: cft-monitor
+    container: CON-POD-CFT
+    isInCatalog: Yes
+
+  # --- POD Front ---------------------------------------------------------
+  - id: FW-FRONT-VAULT
+    name: InitContainer Vault
+    container: CON-POD-FRONT
+    isInCatalog: Yes
+  - id: FW-FRONT-HTTPD
+    name: Sidecar proxy httpd
+    container: CON-POD-FRONT
+    isInCatalog: Yes
+  - id: FW-FRONT-NGINX
+    name: nginx
+    container: CON-POD-FRONT
+    isInCatalog: Yes
+
+  # --- POD Service Backend ----------------------------------------------
+  - id: FW-BACKEND-VAULT
+    name: InitContainer Vault
+    container: CON-POD-BACKEND
+    isInCatalog: Yes
+  - id: FW-BACKEND-HTTPD
+    name: Sidecar proxy httpd
+    container: CON-POD-BACKEND
+    isInCatalog: Yes
+  - id: FW-BACKEND-OPENJDK
+    name: OpenJDK
+    container: CON-POD-BACKEND
+    isInCatalog: Yes
+
+  # --- POD Event ---------------------------------------------------------
+  - id: FW-EVENT-VAULT
+    name: InitContainer Vault
+    container: CON-POD-EVENT
+    isInCatalog: Yes
+  - id: FW-EVENT-OPENJDK
+    name: OpenJDK
+    container: CON-POD-EVENT
+    isInCatalog: Yes
+
+  # --- Mainframe ---------------------------------------------------------
+  - id: FW-IMS
+    name: IMS Transactions
+    container: CON-MAINFRAME-SEHD
+    isInCatalog: Yes
+  - id: FW-QMGR
+    name: QManager
+    container: CON-MAINFRAME-SEHD
+    isInCatalog: Yes
+  - id: FW-DB2
+    name: DB2
+    container: CON-MAINFRAME-SEHD
+    isInCatalog: Yes
+  - id: FW-BATCH-MF
+    name: Batch Traitements
+    container: CON-MAINFRAME-SEHD
+    isInCatalog: Yes
+  - id: FW-CFT-MONITOR-MF
+    name: Monitor CFT
+    container: CON-MAINFRAME-SEHD
+    isInCatalog: Yes
+
+  # --- IT Cloud MQ -------------------------------------------------------
+  - id: FW-IBM-MQ
+    name: IBM MQ multi-instances
+    container: CON-RHEL-MQ
+    isInCatalog: Yes
+
+# -----------------------------------------------------------------------------
+# Components (unités fonctionnelles applicatives)
+# -----------------------------------------------------------------------------
+components:
+  # --- POD Batch ---------------------------------------------------------
+  - id: CMP-BATCH-CYPHER
+    name: Process Cypher / Upload Archive
+    frameworkMiddleware: FW-BATCH-OPENJDK
+    # Hérite de application.confidentiality = Confidential
+  - id: CMP-BATCH-DECYPHER
+    name: Download Decypher / Process Archive
+    frameworkMiddleware: FW-BATCH-OPENJDK
+
+  # --- POD Front ---------------------------------------------------------
+  - id: CMP-FRONT-UI
+    name: Frontend React/Angular
+    frameworkMiddleware: FW-FRONT-NGINX
+
+  # --- POD Backend -------------------------------------------------------
+  - id: CMP-BACKEND-REST
+    name: REST API
+    frameworkMiddleware: FW-BACKEND-OPENJDK
+  - id: CMP-BACKEND-EVENT
+    name: Event API
+    frameworkMiddleware: FW-BACKEND-OPENJDK
+
+  # --- POD Event ---------------------------------------------------------
+  - id: CMP-EVENT-MQ
+    name: Event MQ Consumer
+    frameworkMiddleware: FW-EVENT-OPENJDK
+  - id: CMP-EVENT-KAFKA
+    name: Event Kafka Consumer
+    frameworkMiddleware: FW-EVENT-OPENJDK
+
+  # --- Mainframe : un composant DB2 avec classification AJUSTÉE ---------
+  - id: CMP-DB2-CORE
+    name: Tables DB2 — données métier
+    frameworkMiddleware: FW-DB2
+    # Hérite de application.confidentiality = Confidential
+
+  - id: CMP-DB2-LOGS
+    name: Tables DB2 — logs techniques
+    frameworkMiddleware: FW-DB2
+    dataClassification: Internal
+    # Surcharge : les logs techniques ne sont pas confidentiels
+
+# -----------------------------------------------------------------------------
+# ServiceZones
+# -----------------------------------------------------------------------------
+serviceZones:
+  - id: SZ-MS-DMZR
+    name: Managed Services
+    hosting: HOST-DMZR
+    description: Services managés dMZR (COS, Event Streams, etc.)
+
+  - id: SZ-GROUP
+    name: Group Services
+    hosting: HOST-FSCLOUD
+    description: Services transverses du groupe
+
+  - id: SZ-MS-OCI
+    name: Managed Services
+    hosting: HOST-OCI
+    description: Service managé Oracle ExaCC
+
+# -----------------------------------------------------------------------------
+# Services (Group ou Managed)
+# -----------------------------------------------------------------------------
+services:
+  # --- dMZR managés ------------------------------------------------------
+  - id: SVC-PG-DMZR
+    name: PostgreSQL dMZR (BDD/Schéma)
+    zone: SZ-MS-DMZR
+    type: Managed
+  - id: SVC-COS-CODEAPP
+    name: Bucket COS - Instance CodeApp
+    zone: SZ-MS-DMZR
+    type: Managed
+  - id: SVC-COS-CFTAAS
+    name: Bucket COS - Instance CFTaaS
+    zone: SZ-MS-DMZR
+    type: Managed
+  - id: SVC-CFTAAS
+    name: CFTaaS
+    zone: SZ-MS-DMZR
+    type: Managed
+  - id: SVC-EVENT-STREAMS
+    name: Event Streams (Kafka)
+    zone: SZ-MS-DMZR
+    type: Managed
+  - id: SVC-SYSDIG
+    name: SYSDIG
+    zone: SZ-MS-DMZR
+    type: Managed
+  - id: SVC-CLOUD-LOGS
+    name: IBM Cloud Logs
+    zone: SZ-MS-DMZR
+    type: Managed
+
+  # --- Services Groupe ---------------------------------------------------
+  - id: SVC-WEBSSO
+    name: WebSSO
+    zone: SZ-GROUP
+    type: Group
+  - id: SVC-EMA
+    name: eMA (relais SMTPs)
+    zone: SZ-GROUP
+    type: Group
+  - id: SVC-BIZ-PROXY
+    name: Biz Proxy
+    zone: SZ-GROUP
+    type: Group
+  - id: SVC-HVAULT
+    name: HVault
+    zone: SZ-GROUP
+    type: Group
+  - id: SVC-DYNATRACE
+    name: Dynatrace
+    zone: SZ-GROUP
+    type: Group
+  - id: SVC-LAAS
+    name: LaaS
+    zone: SZ-GROUP
+    type: Group
+  - id: SVC-APIGEE-INT
+    name: Apigee Interne (AP24659)
+    zone: SZ-GROUP
+    type: Group
+    code: AP24659
+  - id: SVC-APIGEE-EXT
+    name: Apigee Internet (AP24659)
+    zone: SZ-GROUP
+    type: Group
+    code: AP24659
+  - id: SVC-ANTI-DDOS
+    name: Anti-DDoS Akamai Kona
+    zone: SZ-GROUP
+    type: Group
+
+  # --- ExaCC ---------------------------------------------------------------
+  - id: SVC-EXACC
+    name: Oracle ExaCC (BDD/Schéma)
+    zone: SZ-MS-OCI
+    type: Managed
+
+# -----------------------------------------------------------------------------
+# ExternalApplications
+# -----------------------------------------------------------------------------
+externalApplications:
+  - id: EXT-APP1
+    code: APxxxxx-1
+    name: Application APxxxxx (1)
+  - id: EXT-APP2
+    code: APxxxxx-2
+    name: Application APxxxxx (2)
+  - id: EXT-APP3
+    code: APxxxxx-3
+    name: Application APxxxxx (3)
+  - id: EXT-PARTNER
+    code: PARTNER
+    name: Partenaire Externe
+  - id: EXT-USER
+    code: USER
+    name: Poste Collaborateur
+
+# -----------------------------------------------------------------------------
+# Flows
+# -----------------------------------------------------------------------------
+flows:
+  # --- Entrée Internet -> Apigee Internet -> Front --------------------
+  - id: F-001
+    protocol: https
+    ports: [443]
+    isSecured: Yes
+    from: EXT-PARTNER
+    to: SVC-APIGEE-EXT
+    through: SVC-ANTI-DDOS
+    description: Flux entrant Internet, protection anti-DDoS Akamai
+
+  - id: F-002
+    protocol: https
+    ports: [443]
+    isSecured: Yes
+    from: SVC-APIGEE-EXT
+    to: FW-FRONT-NGINX
+    description: Routage Apigee Internet -> POD Front
+
+  # --- Intranet : poste utilisateur ------------------------------------
+  - id: F-010
+    protocol: https
+    ports: [443]
+    isSecured: Yes
+    from: EXT-USER
+    to: SVC-APIGEE-INT
+    through: SVC-BIZ-PROXY
+    description: Étape 1+3 - utilisateur via Biz Proxy puis Apigee Interne
+
+  - id: F-011
+    protocol: https
+    ports: [443]
+    isSecured: Yes
+    from: EXT-USER
+    to: SVC-WEBSSO
+    description: Étape 2 - authentification WebSSO
+
+  - id: F-012
+    protocol: https
+    ports: [443]
+    isSecured: Yes
+    from: SVC-APIGEE-INT
+    to: FW-FRONT-NGINX
+    description: Routage Apigee Interne -> POD Front
+
+  # --- POD Front -> POD Service Backend --------------------------------
+  - id: F-020
+    protocol: https
+    ports: [443]
+    isSecured: Yes
+    from: FW-FRONT-NGINX
+    to: FW-BACKEND-HTTPD
+
+  # --- POD Backend -> backends ----------------------------------------
+  - id: F-030
+    protocol: jdbc
+    ports: [1521]
+    isSecured: No
+    from: CMP-BACKEND-REST
+    to: SVC-EXACC
+    description: SQL*Net vers Oracle ExaCC (chiffrement à vérifier)
+
+  - id: F-031
+    protocol: smtps
+    ports: [465]
+    isSecured: Yes
+    from: CMP-BACKEND-REST
+    to: SVC-EMA
+
+  - id: F-032
+    protocol: https
+    ports: [443]
+    isSecured: Yes
+    from: CMP-BACKEND-REST
+    to: SVC-HVAULT
+    description: Récupération des secrets via SDK/API HVault
+
+  - id: F-033
+    protocol: tcp
+    ports: [9093]
+    isSecured: Yes
+    from: CMP-BACKEND-EVENT
+    to: SVC-EVENT-STREAMS
+    description: Kafka SASL_SSL
+
+  # --- POD Event -> backends -------------------------------------------
+  - id: F-040
+    protocol: mq
+    ports: [1414]
+    isSecured: No
+    from: CMP-EVENT-MQ
+    to: FW-IBM-MQ
+    description: IBM MQ (chiffrement à vérifier)
+
+  - id: F-041
+    protocol: tcp
+    ports: [9093]
+    isSecured: Yes
+    from: CMP-EVENT-KAFKA
+    to: SVC-EVENT-STREAMS
+
+  - id: F-042
+    protocol: jdbc
+    ports: [1521]
+    isSecured: No
+    from: CMP-EVENT-MQ
+    to: SVC-EXACC
+
+  # --- POD Batch -> services managés -----------------------------------
+  - id: F-050
+    protocol: jdbc
+    ports: [5432]
+    isSecured: No
+    from: CMP-BATCH-CYPHER
+    to: SVC-PG-DMZR
+    description: SQL vers PostgreSQL dMZR
+
+  - id: F-051
+    protocol: https
+    ports: [443]
+    isSecured: Yes
+    from: CMP-BATCH-CYPHER
+    to: SVC-COS-CODEAPP
+
+  - id: F-052
+    protocol: https
+    ports: [443]
+    isSecured: Yes
+    from: FW-CFT-MONITOR
+    to: SVC-COS-CFTAAS
+
+  - id: F-053
+    protocol: cft
+    ports: [1761]
+    isSecured: Yes
+    from: FW-CFT-MONITOR
+    to: SVC-CFTAAS
+    description: Émission / Réception CFT
+
+  # --- Sortie CFT vers Applications externes ---------------------------
+  - id: F-060
+    protocol: cft
+    ports: [1761]
+    isSecured: Yes
+    from: FW-CFT-MONITOR
+    to: EXT-APP1
+  - id: F-061
+    protocol: cft
+    ports: [1761]
+    isSecured: Yes
+    from: FW-CFT-MONITOR
+    to: EXT-APP2
+  - id: F-062
+    protocol: https
+    ports: [443]
+    isSecured: Yes
+    from: FW-BACKEND-OPENJDK
+    to: EXT-APP3
+    through: SVC-APIGEE-INT
+
+  # --- Vers Mainframe via API gateway (through) ------------------------
+  - id: F-070
+    protocol: https
+    ports: [443]
+    isSecured: Yes
+    from: CMP-BACKEND-REST
+    to: FW-DB2
+    through: SVC-APIGEE-INT
+    description: Accès DB2 via Apigee + zOS Connect (gateway métier)
+
+  - id: F-071
+    protocol: https
+    ports: [443]
+    isSecured: Yes
+    from: CMP-BACKEND-REST
+    to: FW-IMS
+    through: SVC-APIGEE-INT
+    description: Accès IMS transactions via Apigee
+
+  # --- Observabilité ---------------------------------------------------
+  - id: F-080
+    protocol: https
+    ports: [443]
+    isSecured: Yes
+    from: FW-FRONT-NGINX
+    to: SVC-DYNATRACE
+  - id: F-081
+    protocol: https
+    ports: [443]
+    isSecured: Yes
+    from: FW-BACKEND-OPENJDK
+    to: SVC-DYNATRACE
+  - id: F-082
+    protocol: https
+    ports: [443]
+    isSecured: Yes
+    from: FW-EVENT-OPENJDK
+    to: SVC-DYNATRACE
+  - id: F-083
+    protocol: https
+    ports: [443]
+    isSecured: Yes
+    from: FW-BATCH-OPENJDK
+    to: SVC-DYNATRACE
+
+  # --- HVault depuis tous les pods (init secrets) ----------------------
+  - id: F-090
+    protocol: https
+    ports: [443]
+    isSecured: Yes
+    from: FW-FRONT-VAULT
+    to: SVC-HVAULT
+    description: InitContainer Vault au démarrage
+  - id: F-091
+    protocol: https
+    ports: [443]
+    isSecured: Yes
+    from: FW-CFT-VAULT-AGENT
+    to: SVC-HVAULT
+  - id: F-092
+    protocol: https
+    ports: [443]
+    isSecured: Yes
+    from: FW-BACKEND-VAULT
+    to: SVC-HVAULT
+  - id: F-093
+    protocol: https
+    ports: [443]
+    isSecured: Yes
+    from: FW-EVENT-VAULT
+    to: SVC-HVAULT
+  - id: F-094
+    protocol: https
+    ports: [443]
+    isSecured: Yes
+    from: FW-BATCH-VAULT
+    to: SVC-HVAULT
